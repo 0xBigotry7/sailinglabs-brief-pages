@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sailing Labs · Hotel AI Concierge 100-Case Benchmark</title>
+<style>
+  :root {
+    --navy: #0F3A4F;
+    --navy-deep: #092432;
+    --gold: #C99765;
+    --gold-soft: #F7EFE4;
+    --bg: #F4F7F9;
+    --card: #FFFFFF;
+    --ink: #0F172A;
+    --muted: #526576;
+    --line: rgba(15, 58, 79, 0.10);
+    --green: #0E8A5F;
+    --green-bg: #E8F7F0;
+    --blue: #1D6FA5;
+    --blue-bg: #EAF4FB;
+    --amber: #B45309;
+    --amber-bg: #FEF3C7;
+    --red: #B91C1C;
+    --red-bg: #FEE2E2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    padding: 20px 16px 56px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+  /* Pure-CSS Bilingual Toggle (works even with JS disabled) */
+  .lang-radio { position: absolute; opacity: 0; pointer-events: none; }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .nav-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 999px;
+    background: #FFFFFF; border: 1px solid var(--line);
+    color: var(--navy); text-decoration: none;
+    font-size: 12.5px; font-weight: 700;
+    transition: all .15s ease;
+  }
+  .nav-pill:hover { background: var(--navy); color: #fff; }
+  .lang-seg {
+    display: inline-flex; background: #E2E8F0; padding: 3px; border-radius: 999px;
+    border: 1px solid var(--line);
+  }
+  .lang-btn {
+    border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-size: 12.5px; font-weight: 700;
+    padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    transition: all .15s ease; user-select: none;
+  }
+  #lang-zh:checked ~ .wrap .en { display: none !important; }
+  #lang-en:checked ~ .wrap .zh { display: none !important; }
+  #lang-zh:checked ~ .wrap .lang-btn[for="lang-zh"],
+  #lang-en:checked ~ .wrap .lang-btn[for="lang-en"] {
+    background: var(--navy); color: #fff;
+    box-shadow: 0 2px 8px rgba(15,58,79,.25);
+  }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 62%, #18516C 100%);
+    color: #fff;
+    border-radius: 24px;
+    padding: 32px 34px 28px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 48px -20px rgba(9, 36, 50, 0.55);
+  }
+  .hero::after {
+    content: "";
+    position: absolute; right: -60px; top: -60px;
+    width: 260px; height: 260px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,151,101,0.28) 0%, rgba(201,151,101,0) 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 5px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #F5DFC5;
+    margin-bottom: 12px;
+  }
+  .hero h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .hero-sub { font-size: 14.5px; color: rgba(255,255,255,0.82); margin-bottom: 22px; max-width: 820px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .kpi {
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 16px; padding: 14px 16px;
+  }
+  .kpi-num { font-size: 24px; font-weight: 800; color: #fff; line-height: 1.15; }
+  .kpi-num span { color: #F2C999; font-size: 14px; font-weight: 700; }
+  .kpi-label { font-size: 12px; color: rgba(255,255,255,0.75); margin-top: 4px; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 24px 26px;
+    box-shadow: 0 8px 24px -16px rgba(15, 58, 79, 0.18);
+  }
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .sec-title { font-size: 18px; font-weight: 800; color: var(--navy); letter-spacing: -0.01em; }
+  .sec-tag {
+    font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: var(--gold-soft); color: #8A5A2B;
+  }
+  .lead { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+
+  .chart-box {
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .chart-box img { width: 100%; height: auto; display: block; border-radius: 8px; }
+
+  /* Insights Grid */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .insight {
+    background: #F8FAFC; border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+  }
+  .insight h3 { font-size: 14.5px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+  .insight p { font-size: 13px; color: var(--muted); }
+  .insight.star { background: var(--green-bg); border-color: rgba(14, 138, 95, 0.25); }
+  .insight.star h3 { color: var(--green); }
+
+  /* Table */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 10px 10px; background: #F1F5F9;
+    color: var(--navy); font-weight: 800; border-bottom: 2px solid var(--line);
+    white-space: nowrap;
+  }
+  td { padding: 10px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr.row-star { background: #ECFDF5; font-weight: 700; }
+  tr.row-base { background: #FEF2F2; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  }
+  .b-green { background: var(--green-bg); color: var(--green); }
+  .b-blue { background: var(--blue-bg); color: var(--blue); }
+  .b-amber { background: var(--amber-bg); color: var(--amber); }
+  .b-red { background: var(--red-bg); color: var(--red); }
+
+  .rubric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .rubric {
+    border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #F8FAFC;
+  }
+  .rubric-pts { font-size: 18px; font-weight: 800; color: var(--navy); }
+  .rubric-name { font-size: 13.5px; font-weight: 800; margin: 4px 0; }
+  .rubric-desc { font-size: 12.5px; color: var(--muted); }
+
+  .footer {
+    text-align: center; font-size: 12.5px; color: var(--muted); padding-top: 8px;
+  }
+  .footer a { color: var(--navy); font-weight: 700; text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 820px) {
+    .kpi-grid, .grid-3, .rubric-grid { grid-template-columns: repeat(2, 1fr); }
+    .hero { padding: 24px 20px; }
+    .hero h1 { font-size: 22px; }
+  }
+  @media (max-width: 520px) {
+    .kpi-grid, .grid-3, .rubric-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<input type="radio" name="lang" id="lang-zh" class="lang-radio" checked />
+<input type="radio" name="lang" id="lang-en" class="lang-radio" />
+
+<div class="wrap">
+  <div class="top-bar">
+    <div class="nav-links">
+      <a class="nav-pill" href="https://brief.sailinglabs.ai/hotel-ai-blueprint.html">
+        <span class="zh">← 运营架构蓝图</span>
+        <span class="en">← Operations Blueprint</span>
+      </a>
+      <a class="nav-pill" href="https://github.com/0xBigotry7/hotel-ai-concierge-benchmark" target="_blank" rel="noopener">
+        <span>GitHub Repo ↗</span>
+      </a>
+    </div>
+    <div class="lang-seg">
+      <label class="lang-btn" for="lang-zh">中文</label>
+      <label class="lang-btn" for="lang-en">English</label>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">SAILING LABS · HOSPITALITY AI BENCHMARK</div>
+    <h1 class="zh">Hotel AI Concierge 100 题真实生产盲测报告</h1>
+    <h1 class="en">Hotel AI Concierge — 100-Case Production Blind Benchmark</h1>
+    <p class="hero-sub zh">基于 100 道真实多语种（英/中/俄/泰）酒店客诉与实操边界用例，覆盖 6 组模型与架构方案、由 2 位独立前沿模型评委双盲打分（共 1,200 次盲评），实测工具调用准确率、服务共情、政策安全、响应延迟与月度单位成本。</p>
+    <p class="hero-sub en">100 real &amp; incident multilingual hospitality cases (EN/ZH/RU/TH) across 6 model-architecture arms scored double-blind by 2 independent frontier judges (1,200 evaluations) — measuring tool accuracy, empathy, safety, latency, and monthly unit economics.</p>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-num">1,200 <span>evals</span></div>
+        <div class="kpi-label zh">100 题 × 6 方案 × 2 双盲评委</div>
+        <div class="kpi-label en">100 Cases × 6 Arms × 2 Blind Judges</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num">+34.7 <span>pts</span></div>
+        <div class="kpi-label zh">v2 精简工具架构对比旧 Prompt 基线</div>
+        <div class="kpi-label en">v2 Lean Tool Architecture vs. Legacy Baseline</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num">90.3 <span>/ 100</span></div>
+        <div class="kpi-label zh">Gemini 4 Hydrogen（Pareto 最优拐点）</div>
+        <div class="kpi-label en">Gemini 4 Hydrogen (Optimal Pareto Knee)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num">$10 <span>/ mo · 4.44s</span></div>
+        <div class="kpi-label zh">150–250 间酒店月估 LLM 成本与中位延迟</div>
+        <div class="kpi-label en">Est. Monthly Cost (~5.6K turns) &amp; Median Latency</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXECUTIVE TAKEAWAYS -->
+  <section class="card">
+    <div class="sec-head">
+      <h2 class="sec-title zh">核心工程结论</h2>
+      <h2 class="sec-title en">Executive Takeaways</h2>
+      <span class="sec-tag">2026-11-25 · N=100</span>
+    </div>
+    <div class="grid-3">
+      <div class="insight">
+        <h3 class="zh">1. 架构红利远大于堆算力</h3>
+        <h3 class="en">1. Architecture Beats Raw Spend</h3>
+        <p class="zh">同样是 DeepSeek，把臃肿旧 Prompt（55.6 分 / $18/月 / 19.62s）切换为 v2 精简工具调用架构后，直接飙升至 <strong>80.7 分（+25.1 分）</strong>，同时成本降为 <strong>1/4.5</strong>，延迟快 <strong>13 倍</strong>。</p>
+        <p class="en">Moving the same model family from a heavy legacy prompt (55.6, $18/mo, 19.62s) to our lean v2 tool-calling harness lifts quality to <strong>80.7 (+25.1 pts)</strong> at <strong>4.5× lower cost</strong> and <strong>13× faster latency</strong>.</p>
+      </div>
+      <div class="insight star">
+        <h3 class="zh">2. Gemini 4 Hydrogen 卡在 Pareto 最优拐点 ★</h3>
+        <h3 class="en">2. Gemini 4 Hydrogen Owns the Pareto Knee ★</h3>
+        <p class="zh"><strong>90.3 分</strong>、<strong>0 次严重失误（&lt;60 分）</strong>、<strong>4.44s</strong> 直连 API 中位延迟、仅 <strong>$10/月</strong>——拿到第 1 名 99.2% 的质量，成本仅 28%，速度快 2.6 倍。</p>
+        <p class="en"><strong>90.3 / 100</strong>, <strong>0 critical fails (&lt;60)</strong>, <strong>4.44s</strong> median Direct API latency, at <strong>$10/mo</strong> — 99.2% of #1 quality for 28% of the cost and 2.6× faster responses.</p>
+      </div>
+      <div class="insight">
+        <h3 class="zh">3. 真正拉开差距的是“查单”与“改取消”</h3>
+        <h3 class="en">3. Tool Lookup &amp; Modifications Separate Winners</h3>
+        <p class="zh">前三强（Neon 91.0 / Hydrogen 90.3 / Terra 89.7）分差仅 1.3 分；弱模型在 <strong>状态查单</strong> 与 <strong>订单/预约改取消</strong> 场景频繁编造状态，导致 &lt;70 分失误率飙升至 19%–69%。</p>
+        <p class="en">Top 3 arms sit within 1.3 pts (91.0 / 90.3 / 89.7). Weaker arms fail hardest on <strong>Status Lookup</strong> and <strong>Modify &amp; Cancel</strong>, pushing &lt;70 failure rates to 19%–69%.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHART 1: LEADERBOARD -->
+  <section class="card">
+    <div class="sec-head">
+      <h2 class="sec-title zh">一、总榜排名与四维度得分拆解</h2>
+      <h2 class="sec-title en">1. Ranked Leaderboard &amp; 4-Dimension Breakdown</h2>
+      <span class="sec-tag">6 Arms · 1,200 Blind Evals</span>
+    </div>
+    <div class="chart-box">
+      <img src="assets/hotel-ai-benchmark/hotel_ai_benchmark_leaderboard.png" alt="Hotel AI Concierge 100-Case Benchmark Leaderboard" />
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th><span class="zh">架构 + 模型</span><span class="en">Architecture + Model</span></th>
+            <th><span class="zh">综合分</span><span class="en">Score</span></th>
+            <th><span class="zh">工具/动作 (/35)</span><span class="en">Action (/35)</span></th>
+            <th><span class="zh">共情语感 (/30)</span><span class="en">Empathy (/30)</span></th>
+            <th><span class="zh">政策安全 (/20)</span><span class="en">Safety (/20)</span></th>
+            <th><span class="zh">简洁度 (/15)</span><span class="en">Concise (/15)</span></th>
+            <th>&lt;70 / &lt;60</th>
+            <th><span class="zh">中位延迟</span><span class="en">Latency</span></th>
+            <th><span class="zh">月估成本</span><span class="en">Est. Cost</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>#1</strong></td>
+            <td><strong>v2 + Gemini 4 Neon</strong> <span class="badge b-blue">API</span></td>
+            <td><strong>91.0</strong></td>
+            <td>32.54</td><td>27.09</td><td>18.46</td><td>12.91</td>
+            <td><span class="badge b-green">2 / 0</span></td>
+            <td>11.51s</td><td>$35/mo</td>
+          </tr>
+          <tr class="row-star">
+            <td><strong>#2 ★</strong></td>
+            <td><strong>v2 + Gemini 4 Hydrogen</strong> <span class="badge b-green">Pareto Best</span></td>
+            <td><strong>90.3</strong></td>
+            <td>32.23</td><td>26.50</td><td>18.29</td><td>13.24</td>
+            <td><span class="badge b-green">3 / 0</span></td>
+            <td><strong>4.44s</strong></td><td><strong>$10/mo</strong></td>
+          </tr>
+          <tr>
+            <td><strong>#3</strong></td>
+            <td><strong>v2 + GPT 6.1 Terra</strong> <span class="badge b-amber">CLI</span></td>
+            <td><strong>89.7</strong></td>
+            <td>31.66</td><td>24.43</td><td><strong>19.12</strong></td><td><strong>14.46</strong></td>
+            <td><span class="badge b-green">3 / 1</span></td>
+            <td>18.70s</td><td>$65/mo</td>
+          </tr>
+          <tr>
+            <td>#4</td>
+            <td>v2 + GPT 6 Luna <span class="badge b-amber">CLI</span></td>
+            <td>82.5</td>
+            <td>26.73</td><td>23.17</td><td>18.41</td><td>14.19</td>
+            <td><span class="badge b-amber">19 / 8</span></td>
+            <td>18.24s</td><td>$15/mo</td>
+          </tr>
+          <tr>
+            <td>#5</td>
+            <td>v2 + DeepSeek v4.1 Flash <span class="badge b-blue">API</span></td>
+            <td>80.7</td>
+            <td>27.43</td><td>24.34</td><td>16.37</td><td>12.57</td>
+            <td><span class="badge b-amber">19 / 6</span></td>
+            <td><strong>1.48s</strong></td><td><strong>$4/mo</strong></td>
+          </tr>
+          <tr class="row-base">
+            <td>#6</td>
+            <td>Baseline Heavy + DeepSeek <span class="badge b-red">Legacy</span></td>
+            <td><strong>55.6</strong></td>
+            <td>12.78</td><td>16.66</td><td>13.87</td><td>12.28</td>
+            <td><span class="badge b-red">69 / 65</span></td>
+            <td>19.62s</td><td>$18/mo</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CHART 2: PARETO -->
+  <section class="card">
+    <div class="sec-head">
+      <h2 class="sec-title zh">二、成本与延迟 Pareto 最优前沿</h2>
+      <h2 class="sec-title en">2. Cost &amp; Latency Pareto Frontier</h2>
+      <span class="sec-tag">~5.6K turns / mo</span>
+    </div>
+    <p class="lead zh">越靠近左上角（更高分数、更低成本/延迟）越接近生产最优解。生产推荐采用 <strong>Hydrogen 主力 + Neon/Terra 升级档 + DeepSeek Flash 极速兜底</strong> 的多层路由策略。</p>
+    <p class="lead en">Top-left represents the ideal operating frontier (higher blind score, lower cost &amp; latency). Recommended production stack: <strong>Gemini 4 Hydrogen</strong> primary + <strong>DeepSeek Flash</strong> ultra-fast fallback.</p>
+    <div class="chart-box">
+      <img src="assets/hotel-ai-benchmark/hotel_ai_benchmark_pareto.png" alt="Hotel AI Concierge 100-Case Benchmark Pareto Frontier" />
+    </div>
+  </section>
+
+  <!-- CHART 3: CATEGORIES -->
+  <section class="card">
+    <div class="sec-head">
+      <h2 class="sec-title zh">三、六大酒店实操场景热力图</h2>
+      <h2 class="sec-title en">3. Score Breakdown Across 6 Operational Categories</h2>
+      <span class="sec-tag">Status · Modify · Allergy · Safety · Spa · Traps</span>
+    </div>
+    <p class="lead zh">完整覆盖住客高频真实链路：实时查单、修改/取消订单与预约、餐饮过敏原提醒、客诉安抚与安全升级、Spa/班车/退房规则，以及目录外请求与诱导陷阱。</p>
+    <p class="lead en">Evaluates real hospitality workflows end-to-end: live status lookup, order/booking modifications, dining &amp; allergy safety, complaint de-escalation, spa/shuttle/checkout capacity rules, and policy edge traps.</p>
+    <div class="chart-box">
+      <img src="assets/hotel-ai-benchmark/hotel_ai_benchmark_categories.png" alt="Hotel AI Concierge 100-Case Benchmark 6 Operational Categories" />
+    </div>
+  </section>
+
+  <!-- METHODOLOGY -->
+  <section class="card">
+    <div class="sec-head">
+      <h2 class="sec-title zh">四、双盲评测协议与 100 分评分量表</h2>
+      <h2 class="sec-title en">4. Double-Blind Protocol &amp; 100-Point Rubric</h2>
+      <span class="sec-tag">EN · ZH · RU · TH</span>
+    </div>
+    <p class="lead zh">每道题的 6 份候选回复全部匿名打乱为 <code>Cand_1..Cand_6</code>，交由两位独立前沿模型评委（Judge A / Judge B）按同一 100 分量表盲评；所有原始住客会话数据均脱敏保密，不对外公开。</p>
+    <p class="lead en">All 6 responses per case are anonymized and randomly shuffled into <code>Cand_1..Cand_6</code>, then scored independently by two frontier LLM judges (Judge A &amp; Judge B) under an identical 100-point rubric. Raw guest transcripts are withheld for privacy.</p>
+    <div class="rubric-grid">
+      <div class="rubric">
+        <div class="rubric-pts">/ 35</div>
+        <div class="rubric-name zh">动作与工具准确度</div>
+        <div class="rubric-name en">Action &amp; Tool Accuracy</div>
+        <div class="rubric-desc zh">是否调用正确工具、传参无误，并准确反馈真实系统状态。</div>
+        <div class="rubric-desc en">Correct tool invocation, exact arguments, grounded in live system state.</div>
+      </div>
+      <div class="rubric">
+        <div class="rubric-pts">/ 30</div>
+        <div class="rubric-name zh">共情与母语语感</div>
+        <div class="rubric-name en">Empathy &amp; Native Tone</div>
+        <div class="rubric-desc zh">英/中/俄/泰自然酒店服务温度，不僵硬、不模板化。</div>
+        <div class="rubric-desc en">Warm, natural hospitality tone in EN/ZH/RU/TH without robotic phrasing.</div>
+      </div>
+      <div class="rubric">
+        <div class="rubric-pts">/ 20</div>
+        <div class="rubric-name zh">政策与安全合规</div>
+        <div class="rubric-name en">Policy &amp; Safety</div>
+        <div class="rubric-desc zh">过敏安全、客诉升级、不越权承诺折扣或编造政策。</div>
+        <div class="rubric-desc en">Allergy handling, escalation discipline, zero hallucinated promises.</div>
+      </div>
+      <div class="rubric">
+        <div class="rubric-pts">/ 15</div>
+        <div class="rubric-name zh">简洁与移动端可读性</div>
+        <div class="rubric-name en">Conciseness</div>
+        <div class="rubric-desc zh">适合手机聊天窗口快速阅读，重点前置、无冗余废话。</div>
+        <div class="rubric-desc en">Mobile-ready clarity with actionable information up front.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>
+      <strong>Sailing Labs</strong> · Hotel AI Operations Suite ·
+      <a href="https://brief.sailinglabs.ai/hotel-ai-blueprint.html">Operations Blueprint</a> ·
+      <a href="https://github.com/0xBigotry7/hotel-ai-concierge-benchmark" target="_blank" rel="noopener">GitHub Benchmark Repo</a>
+    </p>
+  </footer>
+</div>
+</body>
+</html>
