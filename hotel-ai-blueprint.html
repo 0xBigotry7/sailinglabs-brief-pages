@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sailing Labs · Resort AI Concierge Operations Blueprint</title>
+<style>
+  :root {
+    --navy: #0F3A4F;
+    --navy-deep: #092432;
+    --gold: #C99765;
+    --gold-soft: #F7EFE4;
+    --bg: #F4F7F9;
+    --card: #FFFFFF;
+    --ink: #0F172A;
+    --muted: #526576;
+    --line: rgba(15, 58, 79, 0.10);
+    --green: #0E8A5F;
+    --green-bg: #E8F7F0;
+    --blue: #1D6FA5;
+    --blue-bg: #EAF4FB;
+    --amber: #B45309;
+    --amber-bg: #FEF3C7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding: 20px 16px 48px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+  /* Pure-CSS Bilingual Toggle (works even with JS disabled, e.g. iOS QuickLook!) */
+  .lang-radio { position: absolute; opacity: 0; pointer-events: none; }
+  .lang-bar {
+    display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+  }
+  .lang-seg {
+    display: inline-flex; background: #E2E8F0; padding: 3px; border-radius: 999px;
+    border: 1px solid var(--line);
+  }
+  .lang-btn {
+    border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-size: 12.5px; font-weight: 700;
+    padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    transition: all .15s ease; user-select: none;
+  }
+  #lang-zh:checked ~ .wrap .en { display: none !important; }
+  #lang-en:checked ~ .wrap .zh { display: none !important; }
+  #lang-zh:checked ~ .wrap .lang-btn[for="lang-zh"],
+  #lang-en:checked ~ .wrap .lang-btn[for="lang-en"] {
+    background: var(--navy); color: #fff;
+    box-shadow: 0 2px 8px rgba(15,58,79,.25);
+  }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 62%, #18516C 100%);
+    color: #fff;
+    border-radius: 24px;
+    padding: 30px 32px 26px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 48px -20px rgba(9, 36, 50, 0.55);
+  }
+  .hero::after {
+    content: "";
+    position: absolute; right: -60px; top: -60px;
+    width: 260px; height: 260px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,151,101,0.28) 0%, rgba(201,151,101,0) 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 5px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #F5DFC5;
+    margin-bottom: 12px;
+  }
+  .hero h1 { font-size: 27px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .hero-sub { font-size: 14px; color: rgba(255,255,255,0.78); margin-bottom: 22px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .kpi {
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 16px; padding: 14px 16px;
+    backdrop-filter: blur(8px);
+  }
+  .kpi-num { font-size: 24px; font-weight: 800; color: #fff; line-height: 1.15; }
+  .kpi-num span { color: #F2C999; font-size: 14px; font-weight: 700; }
+  .kpi-label { font-size: 12px; color: rgba(255,255,255,0.72); margin-top: 4px; }
+
+  /* Section Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px 26px;
+    box-shadow: 0 8px 24px -16px rgba(15, 58, 79, 0.16);
+  }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .sec-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; color: var(--navy); }
+  .sec-num {
+    width: 28px; height: 28px; border-radius: 9px;
+    background: var(--navy); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; flex: none;
+  }
+  .sec-note { font-size: 12.5px; color: var(--muted); }
+
+  /* Pills */
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .pill-hotel { background: var(--amber-bg); color: var(--amber); }
+  .pill-tech { background: var(--blue-bg); color: var(--blue); }
+  .pill-ok { background: var(--green-bg); color: var(--green); }
+
+  /* AI Section */
+  .bar-wrap { margin-bottom: 18px; }
+  .bar-track { height: 16px; border-radius: 999px; overflow: hidden; display: flex; background: #E2E8F0; }
+  .bar-seg { height: 100%; }
+  .bar-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+
+  .ai-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .ai-card {
+    border: 1px solid var(--line); border-radius: 16px; padding: 15px;
+    background: #FBFCFD; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ai-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .ai-name { font-size: 15px; font-weight: 800; color: var(--navy); }
+  .ai-role { font-size: 12px; font-weight: 700; color: var(--gold); }
+  .ai-stat { font-size: 20px; font-weight: 800; color: var(--ink); }
+  .ai-stat small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .ai-desc { font-size: 12px; color: var(--muted); }
+  .ai-foot { margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 11.5px; color: var(--navy); font-weight: 600; }
+
+  .callout {
+    margin-top: 14px; background: var(--gold-soft);
+    border-left: 4px solid var(--gold); border-radius: 12px;
+    padding: 12px 15px; font-size: 12.5px; color: #5C3D1E;
+  }
+  .callout b { color: var(--navy-deep); }
+
+  /* Architecture SVG box */
+  .arch-box { background: #F8FAFC; border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow-x: auto; }
+
+  /* Subdomain Grid */
+  .dom-meta { display: flex; flex-wrap: wrap; gap: 10px; }
+  .meta-chip { background: #F1F5F9; border-radius: 10px; padding: 7px 12px; font-size: 12.5px; color: var(--navy); font-weight: 600; }
+  .meta-chip b { color: var(--navy-deep); }
+  .dom-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .dom-item { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 14px; border: 1px solid var(--line); background: #fff; }
+  .dom-icon { width: 34px; height: 34px; border-radius: 10px; background: #EDF4F7; display: flex; align-items: center; justify-content: center; font-size: 17px; flex: none; }
+  .dom-host { font-size: 12.5px; font-weight: 800; color: var(--navy); word-break: break-all; }
+  .dom-use { font-size: 11.5px; color: var(--muted); }
+
+  /* Ops Grid */
+  .ops-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .ops-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: #FBFCFD; }
+  .ops-ico { font-size: 24px; line-height: 1; flex: none; margin-top: 2px; }
+  .ops-title { font-size: 14px; font-weight: 800; color: var(--navy); margin-bottom: 3px; }
+  .ops-text { font-size: 12.5px; color: var(--muted); }
+
+  /* Permission Ladder */
+  .ladder { display: flex; flex-direction: column; gap: 8px; }
+  .tier { display: grid; grid-template-columns: 185px 170px 1fr; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: #fff; }
+  .tier.l0 { border-left: 5px solid #092432; background: #F1F6F9; }
+  .tier.l1 { border-left: 5px solid #0F3A4F; }
+  .tier.l2 { border-left: 5px solid #1D6FA5; }
+  .tier.l3 { border-left: 5px solid #C99765; }
+  .tier.l4 { border-left: 5px solid #0E8A5F; }
+  .tier-lv { font-size: 13px; font-weight: 800; color: var(--navy); }
+  .tier-who { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .tier-can { font-size: 12.5px; color: var(--muted); }
+
+  /* Dept Matrix */
+  .dept-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 14px; }
+  .dept-card {
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+    background: #FBFCFD; display: flex; flex-direction: column; gap: 8px;
+  }
+  .dept-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .dept-name { font-size: 14px; font-weight: 800; color: var(--navy); }
+  .dept-cnt { font-size: 11px; font-weight: 700; background: #EDF4F7; color: var(--navy); padding: 2px 8px; border-radius: 999px; }
+  .role-row { display: grid; grid-template-columns: 78px 1fr; gap: 8px; align-items: baseline; font-size: 12px; }
+  .lv-tag { display: inline-block; text-align: center; font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
+  .lv-l1 { background: #0F3A4F; color: #fff; }
+  .lv-l2 { background: #EAF4FB; color: #1D6FA5; }
+  .lv-l3 { background: #FEF3C7; color: #B45309; }
+  .lv-l4 { background: #E8F7F0; color: #0E8A5F; }
+  .role-txt { color: var(--ink); line-height: 1.45; }
+  .role-txt small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+
+  /* Permission Matrix Table */
+  .perm-wrap { overflow-x: auto; margin-top: 14px; }
+  .perm-tbl { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 620px; }
+  .perm-tbl th, .perm-tbl td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: center; }
+  .perm-tbl th { background: #0F3A4F; color: #fff; font-weight: 700; font-size: 11.5px; }
+  .perm-tbl th:first-child, .perm-tbl td:first-child { text-align: left; font-weight: 700; color: var(--navy); }
+  .perm-tbl tr:nth-child(even) td { background: #F8FAFC; }
+  .yes { color: #0E8A5F; font-weight: 800; }
+  .part { color: #B45309; font-weight: 700; }
+  .no { color: #CBD5E1; font-weight: 700; }
+
+  /* Timeline */
+  .timeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .tl-item { background: #F8FAFC; border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
+  .tl-time { font-size: 16px; font-weight: 800; color: var(--navy); }
+  .tl-name { font-size: 12px; font-weight: 700; color: var(--ink); margin-top: 3px; }
+  .tl-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .footer { text-align: center; font-size: 11.5px; color: var(--muted); padding-top: 4px; }
+
+  @media (max-width: 820px) {
+    .kpi-grid, .ai-grid { grid-template-columns: repeat(2, 1fr); }
+    .dom-grid { grid-template-columns: repeat(2, 1fr); }
+    .ops-grid, .dept-grid { grid-template-columns: 1fr; }
+    .tier { grid-template-columns: 1fr; gap: 4px; }
+    .timeline { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .hero { padding: 22px 18px; }
+    .hero h1 { font-size: 21px; }
+    .card { padding: 18px 16px; }
+    .dom-grid, .ai-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .lang-bar { display: none; }
+    body { background: #fff; padding: 0; }
+    .card, .hero { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<input type="radio" name="doclang" id="lang-zh" class="lang-radio" checked />
+<input type="radio" name="doclang" id="lang-en" class="lang-radio" />
+<div class="wrap">
+
+  <!-- LANG SWITCHER (Pure CSS, works everywhere) -->
+  <div class="lang-bar">
+    <div class="lang-seg" role="group" aria-label="Language">
+      <label class="lang-btn" for="lang-zh">中文</label>
+      <label class="lang-btn" for="lang-en">English</label>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-badge">
+      <span class="zh">SAILING LABS · 度假酒店 AI 管家全栈方案 · ARCHITECTURE BLUEPRINT</span>
+      <span class="en">SAILING LABS · RESORT AI CONCIERGE · ARCHITECTURE BLUEPRINT</span>
+    </div>
+    <h1>
+      <span class="zh">Sailing Labs · 酒店 AI 管家系统架构与运维蓝图</span>
+      <span class="en">Sailing Labs · Resort AI Concierge Architecture &amp; Ops Blueprint</span>
+    </h1>
+    <p class="hero-sub">
+      <span class="zh">Sailing Labs 出品（Gary）　｜　面向度假酒店管理层的全渠道 AI 服务、权限治理与异机灾备交付蓝图</span>
+      <span class="en">By Sailing Labs (Gary) &nbsp;|&nbsp; End-to-End Omnichannel AI Concierge, Role Governance &amp; Standby DR Blueprint for Resorts</span>
+    </p>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-num">99.9%<span>+</span></div>
+        <div class="kpi-label"><span class="zh">AI 管家服务可用率</span><span class="en">AI Service Uptime</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num">9+ <span class="zh">功能端</span><span class="en">Apps</span></div>
+        <div class="kpi-label"><span class="zh">Cloudflare 全站 HTTPS</span><span class="en">Cloudflare Full HTTPS</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num">15 <span class="zh">分钟</span><span class="en">min</span></div>
+        <div class="kpi-label"><span class="zh">OPERA PMS 自动同步</span><span class="en">OPERA PMS Auto-Sync</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num">5-Tier</div>
+        <div class="kpi-label"><span class="zh">工单超时自动升级防漏</span><span class="en">Auto-Escalation SLA</span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. AI MODELS -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">1</span>
+        <span class="zh">AI 模型分工、真实用量与付费归属</span>
+        <span class="en">AI Models, Live Usage &amp; Billing Ownership</span>
+      </div>
+      <span class="sec-note">
+        <span class="zh">多模型路由 · 主力 + 兜底 + 质检三层防线（成功率 &gt;99.9%）</span>
+        <span class="en">Multi-model routing: Primary + Fallback + Safety Guard (&gt;99.9% success)</span>
+      </span>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-track">
+        <div class="bar-seg" style="width:82%; background:#0F3A4F;"></div>
+        <div class="bar-seg" style="width:9.6%; background:#C99765;"></div>
+        <div class="bar-seg" style="width:8.3%; background:#1D6FA5;"></div>
+        <div class="bar-seg" style="width:0.1%; background:#94A3B8;"></div>
+      </div>
+      <div class="bar-legend">
+        <span><i class="dot" style="background:#0F3A4F"></i><span class="zh">DeepSeek 翻译+兜底（82%）</span><span class="en">DeepSeek Translation + Fallback (82%)</span></span>
+        <span><i class="dot" style="background:#C99765"></i><span class="zh">Typesafe/Jev 质检分类（9.6%）</span><span class="en">Typesafe/Jev Guard + Triage (9.6%)</span></span>
+        <span><i class="dot" style="background:#1D6FA5"></i><span class="zh">Gemini 主力对话（8.3%，刚切换）</span><span class="en">Gemini Primary Chat (8.3%, newly switched)</span></span>
+        <span><i class="dot" style="background:#94A3B8"></i><span class="zh">Kimi 超级备用（&lt;0.1%）</span><span class="en">Kimi Super-Fallback (&lt;0.1%)</span></span>
+      </div>
+    </div>
+
+    <div class="ai-grid">
+      <div class="ai-card">
+        <div class="ai-top">
+          <div>
+            <div class="ai-name">Google Gemini</div>
+            <div class="ai-role"><span class="zh">★ 主力客人对话</span><span class="en">★ Primary Guest Chat</span></div>
+          </div>
+          <span class="pill pill-tech"><span class="zh">托管模式</span><span class="en">Managed</span></span>
+        </div>
+        <div class="ai-stat">Primary <small><span class="zh">主力对话</span><span class="en">Chat</span></small></div>
+        <div class="ai-desc">
+          <span class="zh">高质量多语（中/英/泰/俄）自然对话与意图识别。</span>
+          <span class="en">High-accuracy multilingual guest chat &amp; tool calling.</span>
+        </div>
+        <div class="ai-foot"><span class="zh">按需实付或含入月度运维套餐</span><span class="en">Flexible: hotel billing or ops bundle</span></div>
+      </div>
+
+      <div class="ai-card">
+        <div class="ai-top">
+          <div>
+            <div class="ai-name">DeepSeek</div>
+            <div class="ai-role"><span class="zh">翻译主力 + 对话兜底</span><span class="en">Translation + Fallback</span></div>
+          </div>
+          <span class="pill pill-hotel"><span class="zh">酒店自有账号</span><span class="en">Hotel's Acct</span></span>
+        </div>
+        <div class="ai-stat">Fallback <small><span class="zh">翻译+兜底</span><span class="en">+ i18n</span></small></div>
+        <div class="ai-desc">
+          <span class="zh">全量工单/聊天实时多语翻译 + 主力模型异常无缝接管。</span>
+          <span class="en">Real-time ticket/chat translation + seamless primary fallback.</span>
+        </div>
+        <div class="ai-foot"><span class="zh">platform.deepseek.com · 自动余额告警</span><span class="en">platform.deepseek.com · Auto balance alert</span></div>
+      </div>
+
+      <div class="ai-card">
+        <div class="ai-top">
+          <div>
+            <div class="ai-name">Typesafe / Jev</div>
+            <div class="ai-role"><span class="zh">安全质检 + 客诉分类</span><span class="en">Reply Gate + Triage</span></div>
+          </div>
+          <span class="pill pill-tech"><span class="zh">托管模式</span><span class="en">Managed</span></span>
+        </div>
+        <div class="ai-stat">Guard <small><span class="zh">质检分类</span><span class="en">Gate</span></small></div>
+        <div class="ai-desc">
+          <span class="zh">防 AI 乱承诺门控审核 + 客诉自动分级分类。</span>
+          <span class="en">Prevents false AI promises (reply gate) &amp; auto-classifies guest complaints.</span>
+        </div>
+        <div class="ai-foot"><span class="zh">防幻觉门控 · 0 乱承诺护栏</span><span class="en">Anti-hallucination safety gate</span></div>
+      </div>
+
+      <div class="ai-card">
+        <div class="ai-top">
+          <div>
+            <div class="ai-name">Kimi</div>
+            <div class="ai-role"><span class="zh">超级备用兜底</span><span class="en">Super-Fallback</span></div>
+          </div>
+          <span class="pill pill-tech"><span class="zh">托管模式</span><span class="en">Managed</span></span>
+        </div>
+        <div class="ai-stat"><span class="zh">备用</span><span class="en">Standby</span> <small><span class="zh">极少触发</span><span class="en">rarely used</span></small></div>
+        <div class="ai-desc">
+          <span class="zh">仅在前两级模型同时故障时兜底接管。</span>
+          <span class="en">Emergency tertiary fallback only if both primary &amp; secondary providers go down.</span>
+        </div>
+        <div class="ai-foot"><span class="zh">三层高可用冗余保障</span><span class="en">3-layer high-availability safety net</span></div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <span class="zh"><b>💡 透明成本原则：</b>模型迭代很快，为避免每次评测换更强模型都让酒店折腾开户充值、造成旧平台余额闲置，支持<b>「酒店自有账号直付」</b>或<b>「由 Sailing Labs 统一托管、含入月度运维套餐」</b>两种灵活模式，模型持续按 Benchmark 择优热切换，酒店无需频繁开户换卡。</span>
+      <span class="en"><b>💡 Transparent Cost Policy:</b> Frontier AI models evolve rapidly. To avoid making the hotel repeatedly open accounts, bind cards, and leave stranded balances whenever a stronger model wins our benchmark, Supports either <b>direct hotel API billing</b> or <b>managed Sailing Labs ops bundling</b> — seamless hot-swapping to newer benchmark-winning models without operational friction.</span>
+    </div>
+  </section>
+
+  <!-- 2. ARCHITECTURE & DR SVG -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">2</span>
+        <span class="zh">系统架构、数据同步与异机灾备一图流</span>
+        <span class="en">System Architecture, PMS Sync &amp; Failover DR</span>
+      </div>
+      <span class="pill pill-ok"><span class="zh">主备双机容灾已就绪</span><span class="en">Primary + Standby DR Active</span></span>
+    </div>
+    <div class="arch-box">
+      <!-- Chinese SVG -->
+      <svg class="zh" viewBox="0 0 960 220" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" style="display:block;min-width:680px;">
+        <defs>
+          <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B" /></marker>
+          <marker id="arr1g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#C99765" /></marker>
+        </defs>
+        <rect x="12" y="24" width="150" height="172" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+        <text x="87" y="54" text-anchor="middle" font-size="13" font-weight="800" fill="#0F3A4F">酒店全员 &amp; 住客</text>
+        <rect x="28" y="68" width="118" height="30" rx="8" fill="#EDF4F7"/><text x="87" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F3A4F">📱 住客 AI 管家</text>
+        <rect x="28" y="106" width="118" height="30" rx="8" fill="#EDF4F7"/><text x="87" y="126" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F3A4F">🛎 员工端 / +New</text>
+        <rect x="28" y="144" width="118" height="30" rx="8" fill="#F7EFE4"/><text x="87" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8A5A2B">📊 老板/管理层</text>
+        <line x1="162" y1="110" x2="210" y2="110" stroke="#64748B" stroke-width="2" marker-end="url(#arr1)"/>
+        <rect x="214" y="34" width="184" height="152" rx="16" fill="#0F3A4F"/>
+        <text x="306" y="64" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF">Cloudflare 安全隧道</text>
+        <text x="306" y="84" text-anchor="middle" font-size="11" fill="#F2C999">your-hotel.com</text>
+        <rect x="230" y="98" width="152" height="28" rx="8" fill="rgba(255,255,255,0.12)"/><text x="306" y="116" text-anchor="middle" font-size="11" fill="#FFFFFF">自有品牌域名 · 独立托管</text>
+        <rect x="230" y="134" width="152" height="28" rx="8" fill="rgba(255,255,255,0.12)"/><text x="306" y="152" text-anchor="middle" font-size="11" fill="#FFFFFF">全站 HTTPS · 零公网暴露</text>
+        <line x1="398" y1="110" x2="446" y2="110" stroke="#64748B" stroke-width="2" marker-end="url(#arr1)"/>
+        <rect x="450" y="18" width="240" height="184" rx="16" fill="#FFFFFF" stroke="#0F3A4F" stroke-width="2"/>
+        <text x="570" y="46" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0F3A4F">🖥 酒店主主机 (Mac mini)</text>
+        <text x="570" y="64" text-anchor="middle" font-size="11" fill="#0E8A5F" font-weight="700">24h 防休眠 + Watchdog 自动守护</text>
+        <rect x="466" y="76" width="208" height="26" rx="7" fill="#F1F5F9"/><text x="570" y="93" text-anchor="middle" font-size="11" fill="#0F172A">🔄 OPERA PMS 每 15 分钟同步入住退房</text>
+        <rect x="466" y="108" width="208" height="26" rx="7" fill="#F1F5F9"/><text x="570" y="125" text-anchor="middle" font-size="11" fill="#0F172A">✉️ Brevo 邮件 OTP · 🔔 手机锁屏推送</text>
+        <rect x="466" y="140" width="208" height="26" rx="7" fill="#F1F5F9"/><text x="570" y="157" text-anchor="middle" font-size="11" fill="#0F172A">⭐ 18:30 五星退房 Google 自动邀评</text>
+        <text x="570" y="188" text-anchor="middle" font-size="10.5" fill="#64748B">需保持机房供电（建议 UPS）与宽带在线</text>
+        <line x1="690" y1="110" x2="744" y2="110" stroke="#C99765" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arr1g)"/>
+        <text x="717" y="98" text-anchor="middle" font-size="10" font-weight="700" fill="#B45309">实时同步</text>
+        <rect x="748" y="34" width="198" height="152" rx="16" fill="#F7EFE4" stroke="#C99765" stroke-width="1.5"/>
+        <text x="847" y="64" text-anchor="middle" font-size="13" font-weight="800" fill="#5C3D1E">🛡 异机容灾 &amp; 备份</text>
+        <rect x="764" y="78" width="166" height="28" rx="8" fill="#FFFFFF"/><text x="847" y="96" text-anchor="middle" font-size="11" font-weight="700" fill="#0F3A4F">⚡ Litestream 实时流备份</text>
+        <rect x="764" y="112" width="166" height="28" rx="8" fill="#FFFFFF"/><text x="847" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#0F3A4F">💾 每日 03:30 全量备份</text>
+        <text x="847" y="162" text-anchor="middle" font-size="11" font-weight="700" fill="#8A5A2B">主设备损坏可快速切备用机</text>
+      </svg>
+
+      <!-- English SVG -->
+      <svg class="en" viewBox="0 0 960 220" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" style="display:block;min-width:680px;">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B" /></marker>
+          <marker id="arr2g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#C99765" /></marker>
+        </defs>
+        <rect x="12" y="24" width="150" height="172" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+        <text x="87" y="54" text-anchor="middle" font-size="13" font-weight="800" fill="#0F3A4F">Guests &amp; Staff</text>
+        <rect x="28" y="68" width="118" height="30" rx="8" fill="#EDF4F7"/><text x="87" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#0F3A4F">📱 Guest Concierge</text>
+        <rect x="28" y="106" width="118" height="30" rx="8" fill="#EDF4F7"/><text x="87" y="126" text-anchor="middle" font-size="11" font-weight="700" fill="#0F3A4F">🛎 Staff App / +New</text>
+        <rect x="28" y="144" width="118" height="30" rx="8" fill="#F7EFE4"/><text x="87" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="#8A5A2B">📊 Owner / GM View</text>
+        <line x1="162" y1="110" x2="210" y2="110" stroke="#64748B" stroke-width="2" marker-end="url(#arr2)"/>
+        <rect x="214" y="34" width="184" height="152" rx="16" fill="#0F3A4F"/>
+        <text x="306" y="64" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF">Cloudflare Tunnel</text>
+        <text x="306" y="84" text-anchor="middle" font-size="11" fill="#F2C999">your-hotel.com</text>
+        <rect x="230" y="98" width="152" height="28" rx="8" fill="rgba(255,255,255,0.12)"/><text x="306" y="116" text-anchor="middle" font-size="10.5" fill="#FFFFFF">Custom Hotel Domain</text>
+        <rect x="230" y="134" width="152" height="28" rx="8" fill="rgba(255,255,255,0.12)"/><text x="306" y="152" text-anchor="middle" font-size="10.5" fill="#FFFFFF">Zero-Trust HTTPS Tunnel</text>
+        <line x1="398" y1="110" x2="446" y2="110" stroke="#64748B" stroke-width="2" marker-end="url(#arr2)"/>
+        <rect x="450" y="18" width="240" height="184" rx="16" fill="#FFFFFF" stroke="#0F3A4F" stroke-width="2"/>
+        <text x="570" y="46" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0F3A4F">🖥 Primary Server (Mac mini)</text>
+        <text x="570" y="64" text-anchor="middle" font-size="10.5" fill="#0E8A5F" font-weight="700">24/7 Keep-Awake + Auto Watchdog</text>
+        <rect x="466" y="76" width="208" height="26" rx="7" fill="#F1F5F9"/><text x="570" y="93" text-anchor="middle" font-size="10.5" fill="#0F172A">🔄 OPERA PMS Sync every 15 min</text>
+        <rect x="466" y="108" width="208" height="26" rx="7" fill="#F1F5F9"/><text x="570" y="125" text-anchor="middle" font-size="10.5" fill="#0F172A">✉️ Brevo OTP · 🔔 Mobile Web Push</text>
+        <rect x="466" y="140" width="208" height="26" rx="7" fill="#F1F5F9"/><text x="570" y="157" text-anchor="middle" font-size="10.5" fill="#0F172A">⭐ 18:30 5-Star Google Review Invite</text>
+        <text x="570" y="188" text-anchor="middle" font-size="10" fill="#64748B">Keep server room power (UPS) &amp; internet online</text>
+        <line x1="690" y1="110" x2="744" y2="110" stroke="#C99765" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arr2g)"/>
+        <text x="717" y="98" text-anchor="middle" font-size="10" font-weight="700" fill="#B45309">Live Sync</text>
+        <rect x="748" y="34" width="198" height="152" rx="16" fill="#F7EFE4" stroke="#C99765" stroke-width="1.5"/>
+        <text x="847" y="64" text-anchor="middle" font-size="13" font-weight="800" fill="#5C3D1E">🛡 Standby DR &amp; Backup</text>
+        <rect x="764" y="78" width="166" height="28" rx="8" fill="#FFFFFF"/><text x="847" y="96" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F3A4F">⚡ Litestream Continuous</text>
+        <rect x="764" y="112" width="166" height="28" rx="8" fill="#FFFFFF"/><text x="847" y="130" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F3A4F">💾 Daily 03:30 Full Backup</text>
+        <text x="847" y="162" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8A5A2B">Fast failover to standby Mac</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 3. SUBDOMAINS -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">3</span>
+        <span class="zh">模块化全栈端入口一览（9 大生产端）</span>
+        <span class="en">Modular Multi-Portal Architecture (9 Live Portals)</span>
+      </div>
+      <div class="dom-meta">
+        <span class="meta-chip"><span class="zh">部署模式：</span><span class="en">Deploy: </span><b>On-Prem / Hybrid</b></span>
+        <span class="meta-chip"><span class="zh">有效期至：</span><span class="en">Expiry: </span><b>5-Tier-23</b></span>
+        <span class="meta-chip"><span class="zh">解析：</span><span class="en">DNS: </span><b>Cloudflare</b></span>
+      </div>
+    </div>
+    <div class="dom-grid">
+      <div class="dom-item"><div class="dom-icon">📱</div><div><div class="dom-host">customer.your-hotel.com</div><div class="dom-use"><span class="zh">客人 AI 管家端</span><span class="en">Guest AI Concierge App</span></div></div></div>
+      <div class="dom-item"><div class="dom-icon">🛎</div><div><div class="dom-host">staff.your-hotel.com</div><div class="dom-use"><span class="zh">员工工作台 &amp; MOD 看板</span><span class="en">Staff Workbench &amp; MOD Board</span></div></div></div>
+      <div class="dom-item"><div class="dom-icon">⚙️</div><div><div class="dom-host">cms.your-hotel.com</div><div class="dom-use"><span class="zh">内容 / 菜单 / 员工后台</span><span class="en">CMS / Menu / Staff Admin</span></div></div></div>
+      <div class="dom-item"><div class="dom-icon">📊</div><div><div class="dom-host">owner.your-hotel.com</div><div class="dom-use"><span class="zh">老板经营数据总览</span><span class="en">Owner Executive Overview</span></div></div></div>
+      <div class="dom-item"><div class="dom-icon">⭐</div><div><div class="dom-host">review.your-hotel.com</div><div class="dom-use"><span class="zh">OTA 口碑监控与回复</span><span class="en">OTA Review Desk</span></div></div></div>
+      <div class="dom-item"><div class="dom-icon">👑</div><div><div class="dom-host">member.your-hotel.com</div><div class="dom-use"><span class="zh">酒店会员与礼遇页</span><span class="en">Hotel Loyalty &amp; Perks</span></div></div></div>
+      <div class="dom-item"><div class="dom-icon">📝</div><div><div class="dom-host">survey.your-hotel.com</div><div class="dom-use"><span class="zh">住客满意度问卷</span><span class="en">Guest Satisfaction Survey</span></div></div></div>
+      <div class="dom-item"><div class="dom-icon">📚</div><div><div class="dom-host">kb.your-hotel.com</div><div class="dom-use"><span class="zh">酒店内部知识库</span><span class="en">Internal Knowledge Base</span></div></div></div>
+      <div class="dom-item"><div class="dom-icon">🔳</div><div><div class="dom-host">qrtool.your-hotel.com</div><div class="dom-use"><span class="zh">客房 / 物料二维码生成</span><span class="en">Room &amp; Collateral QR Tool</span></div></div></div>
+    </div>
+    <p style="font-size:11.5px; color:var(--muted); margin-top:10px;">
+      <span class="zh">另含 2 个内部测试子域：<b>customertest</b> / <b>stafftest.your-hotel.com</b>（与生产库完全隔离，仅用于新功能发版前验收）。</span>
+      <span class="en">Plus 2 isolated staging domains: <b>customertest</b> &amp; <b>stafftest.your-hotel.com</b> (pre-release QA only, separate database).</span>
+    </p>
+  </section>
+
+  <!-- 4. EXTERNAL INTEGRATIONS -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">4</span>
+        <span class="zh">关键外部对接与运营注意点</span>
+        <span class="en">External Integrations &amp; Operational Notes</span>
+      </div>
+    </div>
+    <div class="ops-grid">
+      <div class="ops-card">
+        <div class="ops-ico">🏨</div>
+        <div>
+          <div class="ops-title"><span class="zh">OPERA PMS · 每 15 分钟自动同步</span><span class="en">OPERA PMS · Auto-Sync Every 15 Min</span></div>
+          <div class="ops-text">
+            <span class="zh">自动同步 Check-in / Check-out 数据，客人办完入住几分钟内即可在客人 App 和员工端房号反查中生效，基本无感延迟。</span>
+            <span class="en">Check-ins and check-outs sync every 15 minutes — new arrivals are live in both the Guest App and Staff Room Lookup within minutes.</span>
+          </div>
+        </div>
+      </div>
+      <div class="ops-card">
+        <div class="ops-ico">✉️</div>
+        <div>
+          <div class="ops-title"><span class="zh">Brevo SMTP · 会员邮箱验证码（OTP）</span><span class="en">Brevo SMTP · Member Email OTP</span></div>
+          <div class="ops-text">
+            <span class="zh">免费额度 300 封/天，超量按需充值。若出现会员收不到验证码，第一时间核查 Brevo 额度即可。</span>
+            <span class="en">300 free emails/day (pay-as-you-go top-up if exceeded). Check Brevo quota first if member login OTPs delay.</span>
+          </div>
+        </div>
+      </div>
+      <div class="ops-card">
+        <div class="ops-ico">🌟</div>
+        <div>
+          <div class="ops-title"><span class="zh">Google 商家主页自动邀评</span><span class="en">Google Business Review Invite</span></div>
+          <div class="ops-text">
+            <span class="zh">直跳酒店官方好评页（hotel-google-review-link）；<b>仅在退房前晚 18:30–20:00</b> 推给高置信 5 星客人，餐后评分绝不外发。</span>
+            <span class="en">Links directly to the hotel's Google review page (hotel-google-review-link); sent <b>only 18:30–20:00 the night before checkout</b> to high-confidence 5-star guests.</span>
+          </div>
+        </div>
+      </div>
+      <div class="ops-card">
+        <div class="ops-ico">🔔</div>
+        <div>
+          <div class="ops-title"><span class="zh">员工手机锁屏推送（Web Push）</span><span class="en">Staff Mobile Lock-Screen Push</span></div>
+          <div class="ops-text">
+            <span class="zh">按「设备 + 账号」绑定。员工换新手机或首次登录时，在右上角 ⚙️ 设置点 <b>Turn on</b> 授权，锁屏也能收到超时升级提醒。</span>
+            <span class="en">Bound per device + staff login. On any new phone or first login, tap ⚙️ Settings → <b>Turn on</b> so escalation alerts ring even when locked.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. PERMISSION MATRIX & REAL ROLES -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">5</span>
+        <span class="zh">度假酒店各部门岗位层级与权限矩阵（典型 150+ 人规模）</span>
+        <span class="en">Resort Department Role Hierarchy &amp; Permission Matrix (150+ Staff Template)</span>
+      </div>
+      <span class="sec-note">
+        <span class="zh">L0 技术运维：Sailing Labs · L1 酒店最高权限：GM / Hotel Manager</span>
+        <span class="en">L0 Tech Ops: Sailing Labs &nbsp;·&nbsp; L1 Hotel Admin: GM / Hotel Manager</span>
+      </span>
+    </div>
+
+    <!-- Capability Matrix Table -->
+    <div class="perm-wrap">
+      <table class="perm-tbl">
+        <thead>
+          <tr>
+            <th><span class="zh">权限项 / 角色层级</span><span class="en">Capability / Tier</span></th>
+            <th><span class="zh">L0 技术超管<br/>(Gary)</span><span class="en">L0 System<br/>(Gary)</span></th>
+            <th><span class="zh">L1 酒店超管<br/>(GM / HM)</span><span class="en">L1 Hotel<br/>(GM / HM)</span></th>
+            <th><span class="zh">L2 部门经理<br/>/ MOD</span><span class="en">L2 Manager<br/>/ MOD</span></th>
+            <th><span class="zh">L3 主管<br/>(Supervisor)</span><span class="en">L3 Super-<br/>visor</span></th>
+            <th><span class="zh">L4 一线员工<br/>(Staff)</span><span class="en">L4 Frontline<br/>Staff</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="zh">代码 / 服务器 / AI 模型 / 灾备</span><span class="en">Code / Server / AI Routing / DR</span></td>
+            <td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="no">—</td>
+          </tr>
+          <tr>
+            <td><span class="zh">员工开号 / 停号 / 改权限 / 重置 PIN</span><span class="en">Staff Accounts / Roles / PIN Reset</span></td>
+            <td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td>
+          </tr>
+          <tr>
+            <td><span class="zh">CMS 内容 / 菜单 / 促销 / 自助餐发布</span><span class="en">CMS Content / Menus / Buffet Promos</span></td>
+            <td class="yes">✓</td><td class="yes">✓</td><td class="part"><span class="zh">本部门</span><span class="en">Dept</span></td><td class="no">—</td><td class="no">—</td>
+          </tr>
+          <tr>
+            <td><span class="zh">MOD 全酒店总控看板 &amp; 老板报表</span><span class="en">MOD Property Board &amp; Owner KPIs</span></td>
+            <td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td>
+          </tr>
+          <tr>
+            <td><span class="zh">红色 Incident 客诉 3 步闭环结案</span><span class="en">3-Step Incident Recovery Closure</span></td>
+            <td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="part"><span class="zh">协助</span><span class="en">Assist</span></td><td class="no">—</td>
+          </tr>
+          <tr>
+            <td><span class="zh">本部门派单 / 改派 / 交班抽查</span><span class="en">Dept Dispatch / Reassign / Audit</span></td>
+            <td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td>
+          </tr>
+          <tr>
+            <td><span class="zh">+ New 全渠道录单 / 接单执行 / 客聊</span><span class="en">+ New Intake / Execute / Guest Chat</span></td>
+            <td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Real Department Breakdown Cards -->
+    <div class="dept-grid">
+      <div class="dept-card">
+        <div class="dept-head">
+          <span class="dept-name">🛎 <span class="zh">前厅部 Front Desk</span><span class="en">Front Desk &amp; Guest Relations</span></span>
+          <span class="dept-cnt">Front Office</span>
+        </div>
+        <div class="role-row"><span class="lv-tag lv-l2">L2 经理/MOD</span><div class="role-txt">Room Division Mgr · Asst. FO Mgr · Guest Relations Mgr · Duty Mgr · Night Mgr<small><span class="zh">MOD总控 · T+5/T+8 升级 · 客诉3步闭环</span><span class="en">MOD board · T+5/T+8 escalation · 3-step Incident</span></small></div></div>
+        <div class="role-row"><span class="lv-tag lv-l3">L3 主管</span><div class="role-txt">Guest Service Sup · Guest Relations Sup · Night GS Sup<small><span class="zh">T+3 升级 · 前台派单与交班抽查</span><span class="en">T+3 escalation · FO dispatch &amp; shift check</span></small></div></div>
+        <div class="role-row"><span class="lv-tag lv-l4">L4 一线</span><div class="role-txt">Guest Service Agent (9) · Bellman &amp; Driver (8)<small><span class="zh">+ New 电话/当面录单 · 客聊 · 派车/行李</span><span class="en">+ New intake · Guest chat · Buggy/luggage</span></small></div></div>
+      </div>
+
+      <div class="dept-card">
+        <div class="dept-head">
+          <span class="dept-name">🍽 <span class="zh">餐饮与厨房 F&amp;B</span><span class="en">F&amp;B &amp; Culinary</span></span>
+          <span class="dept-cnt">F&amp;B / Culinary</span>
+        </div>
+        <div class="role-row"><span class="lv-tag lv-l2">L2 经理/主厨</span><div class="role-txt">F&amp;B Mgr · Asst. F&amp;B/Restaurant Mgr · Executive Chef · Exec. Sous Chef<small><span class="zh">T+5 升级 · 菜单/每周自助餐管理 · 客诉闭环</span><span class="en">T+5 escalation · Menu &amp; Buffet CMS · Incidents</span></small></div></div>
+        <div class="role-row"><span class="lv-tag lv-l3">L3 主管</span><div class="role-txt">F&amp;B Sup (4) · Bartender Sup · Bar Captain · Chief Steward · Chef de Partie<small><span class="zh">T+3 升级 · 送餐超时督办 · 桌位 Seated/No-show</span><span class="en">T+3 escalation · Order SLA &amp; table seating</span></small></div></div>
+        <div class="role-row"><span class="lv-tag lv-l4">L4 一线</span><div class="role-txt">F&amp;B Attendant (9) · Bartender (3) · Commis Chef (8) · Steward (3) · Kids Club<small><span class="zh">接单进 POS → 送达 · 电话订餐/订座执行</span><span class="en">Orders In POS → Delivered · Table bookings</span></small></div></div>
+      </div>
+
+      <div class="dept-card">
+        <div class="dept-head">
+          <span class="dept-name">🧹 <span class="zh">客房部 Housekeeping</span><span class="en">Housekeeping</span></span>
+          <span class="dept-cnt">Housekeeping</span>
+        </div>
+        <div class="role-row"><span class="lv-tag lv-l2">L2 经理</span><div class="role-txt">Housekeeping Manager (1)<small><span class="zh">T+5 升级 · MOD 联动 · 客房客诉3步闭环</span><span class="en">T+5 escalation · MOD sync · 3-step Incidents</span></small></div></div>
+        <div class="role-row"><span class="lv-tag lv-l3">L3 主管</span><div class="role-txt">Floor Supervisor (1)<small><span class="zh">T+3 升级 · 楼层派单与复查</span><span class="en">T+3 escalation · Floor dispatch &amp; inspection</span></small></div></div>
+        <div class="role-row"><span class="lv-tag lv-l4">L4 一线</span><div class="role-txt">Room Attendant (20) · Public Area (7) · Houseman (4) · HK Clerk (2)<small><span class="zh">接单送物/毛巾/打扫 · 如实标注 DND</span><span class="en">Amenities &amp; cleaning · Truthful DND logging</span></small></div></div>
+      </div>
+
+      <div class="dept-card">
+        <div class="dept-head">
+          <span class="dept-name">🔧 <span class="zh">工程部 Engineering</span><span class="en">Engineering</span></span>
+          <span class="dept-cnt">Engineering</span>
+        </div>
+        <div class="role-row"><span class="lv-tag lv-l2">L2 经理</span><div class="role-txt">Chief Engineer (1) · Assistant Chief Engineer (1)<small><span class="zh">T+5 升级 · 重大设备故障/客诉3步闭环</span><span class="en">T+5 escalation · Major repairs &amp; Incidents</span></small></div></div>
+        <div class="role-row"><span class="lv-tag lv-l3">L3 主管</span><div class="role-txt">Engineering Supervisor (2) · Engineering Coordinator (1)<small><span class="zh">T+3 升级 · 维修派单与备件跟进</span><span class="en">T+3 escalation · Dispatch &amp; parts tracking</span></small></div></div>
+        <div class="role-row"><span class="lv-tag lv-l4">L4 一线</span><div class="role-txt">General Technician (16) · Pool Attendant (2) · Carpenter (1)<small><span class="zh">接单到场维修 · 区分待配件/已修复</span><span class="en">On-site repair · Track Waiting Parts vs Fixed</span></small></div></div>
+      </div>
+
+      <div class="dept-card" style="grid-column: 1 / -1;">
+        <div class="dept-head">
+          <span class="dept-name">🏢 <span class="zh">管理层与后台支持部门</span><span class="en">Executive Management &amp; Back-Office</span></span>
+          <span class="dept-cnt">Management &amp; Ops</span>
+        </div>
+        <div class="role-row"><span class="lv-tag lv-l1">L1 酒店超管</span><div class="role-txt"><b>Management (3)</b>: General Manager · Hotel Manager · Executive Secretary<small><span class="zh">全酒店最高业务权限 · T+15 最终升级兜底 · 员工开停号与 CMS 总管</span><span class="en">Full hotel ops authority · T+15 final escalation · Staff admin &amp; CMS</span></small></div></div>
+        <div class="role-row"><span class="lv-tag lv-l2">后台专责</span><div class="role-txt"><b>HR (5)</b> · <b>Finance (12)</b> · <b>Sales &amp; Marketing (6)</b> · <b>IT (3)</b> · <b>Security (7)</b><small><span class="zh">按各自职能访问考勤/促销/口碑/IT/安保模块，不接收一线客房/餐饮工单响铃干扰</span><span class="en">Role-scoped access to HR attendance, promos, Review Desk, IT &amp; security (zero frontline noise)</span></small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. ESCALATION LADDER SVG -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">6</span>
+        <span class="zh">工单超时 5 级自动升级机制（Escalation 阶梯图）</span>
+        <span class="en">5-Tier Automated Escalation Ladder (Live Production Config)</span>
+      </div>
+      <span class="pill pill-ok"><span class="zh">有人接单即刻停止升级</span><span class="en">Stops Immediately Once Accepted</span></span>
+    </div>
+
+    <div class="arch-box">
+      <!-- Chinese Escalation SVG -->
+      <svg class="zh" viewBox="0 0 960 205" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" style="display:block;min-width:680px;">
+        <defs>
+          <marker id="earr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8" /></marker>
+        </defs>
+        <!-- T+0 -->
+        <rect x="8" y="22" width="136" height="114" rx="14" fill="#E8F7F0" stroke="#0E8A5F" stroke-width="1.5"/>
+        <text x="76" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#0E8A5F">T + 0 分</text>
+        <text x="76" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">本部门全员</text>
+        <text x="76" y="92" text-anchor="middle" font-size="10.5" fill="#475569">手机推送 + 工作台响铃</text>
+        <text x="76" y="110" text-anchor="middle" font-size="10.5" fill="#475569">一线 30s 提醒 (最多4次)</text>
+        <line x1="144" y1="79" x2="168" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr1)"/>
+
+        <!-- T+3 -->
+        <rect x="172" y="22" width="136" height="114" rx="14" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+        <text x="240" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#B45309">T + 3 分</text>
+        <text x="240" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">Tier 1 · 主管</text>
+        <text x="240" y="92" text-anchor="middle" font-size="10.5" fill="#475569">本部门 Supervisor</text>
+        <text x="240" y="110" text-anchor="middle" font-size="10.5" fill="#475569">精准推送催办</text>
+        <line x1="308" y1="79" x2="332" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr1)"/>
+
+        <!-- T+5 -->
+        <rect x="336" y="22" width="136" height="114" rx="14" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+        <text x="404" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#C2410C">T + 5 分</text>
+        <text x="404" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">Tier 2 · 部门经理</text>
+        <text x="404" y="92" text-anchor="middle" font-size="10.5" fill="#475569">Dept Manager /</text>
+        <text x="404" y="110" text-anchor="middle" font-size="10.5" fill="#475569">Asst. Manager</text>
+        <line x1="472" y1="79" x2="496" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr1)"/>
+
+        <!-- T+8 -->
+        <rect x="500" y="22" width="136" height="114" rx="14" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+        <text x="568" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#B91C1C">T + 8 分</text>
+        <text x="568" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">Tier 3 · 值班经理</text>
+        <text x="568" y="92" text-anchor="middle" font-size="10.5" fill="#475569">Duty Manager /</text>
+        <text x="568" y="110" text-anchor="middle" font-size="10.5" fill="#475569">Night Manager</text>
+        <line x1="636" y1="79" x2="660" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr1)"/>
+
+        <!-- T+10 -->
+        <rect x="664" y="22" width="136" height="114" rx="14" fill="#FCE7F3" stroke="#BE185D" stroke-width="1.5"/>
+        <text x="732" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#9D174D">T + 10 分</text>
+        <text x="732" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">Tier 4 · 全店兜底</text>
+        <text x="732" y="92" text-anchor="middle" font-size="10.5" fill="#475569">前台 + 在班兜底广播</text>
+        <text x="732" y="110" text-anchor="middle" font-size="10.5" fill="#475569">防手机离线漏接</text>
+        <line x1="800" y1="79" x2="824" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr1)"/>
+
+        <!-- T+15 -->
+        <rect x="828" y="22" width="124" height="114" rx="14" fill="#0F3A4F"/>
+        <text x="890" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#F2C999">T + 15 分</text>
+        <text x="890" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">Tier 5 · 高层</text>
+        <text x="890" y="92" text-anchor="middle" font-size="10.5" fill="#E2E8F0">GM / 酒店经理</text>
+        <text x="890" y="110" text-anchor="middle" font-size="10.5" fill="#E2E8F0">最高级别介入</text>
+
+        <!-- Bottom note bar -->
+        <rect x="8" y="152" width="944" height="40" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+        <text x="480" y="176" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F3A4F">⏰ 预约单（Booked for）从预约时间点开始计时，不提前误报　｜　📋 每日 07:00 &amp; 19:00 自动向主管/经理/MOD 推换班积压汇总</text>
+      </svg>
+
+      <!-- English Escalation SVG -->
+      <svg class="en" viewBox="0 0 960 205" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" style="display:block;min-width:680px;">
+        <defs>
+          <marker id="earr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8" /></marker>
+        </defs>
+        <rect x="8" y="22" width="136" height="114" rx="14" fill="#E8F7F0" stroke="#0E8A5F" stroke-width="1.5"/>
+        <text x="76" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#0E8A5F">T + 0m</text>
+        <text x="76" y="70" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">Dept Frontline</text>
+        <text x="76" y="92" text-anchor="middle" font-size="10" fill="#475569">Push + In-App Alert</text>
+        <text x="76" y="110" text-anchor="middle" font-size="10" fill="#475569">30s repeat (max 4x)</text>
+        <line x1="144" y1="79" x2="168" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr2)"/>
+
+        <rect x="172" y="22" width="136" height="114" rx="14" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+        <text x="240" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#B45309">T + 3m</text>
+        <text x="240" y="70" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">Tier 1 · Supervisor</text>
+        <text x="240" y="92" text-anchor="middle" font-size="10" fill="#475569">Dept Supervisor /</text>
+        <text x="240" y="110" text-anchor="middle" font-size="10" fill="#475569">Team Leader</text>
+        <line x1="308" y1="79" x2="332" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr2)"/>
+
+        <rect x="336" y="22" width="136" height="114" rx="14" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+        <text x="404" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#C2410C">T + 5m</text>
+        <text x="404" y="70" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">Tier 2 · Manager</text>
+        <text x="404" y="92" text-anchor="middle" font-size="10" fill="#475569">Dept Manager /</text>
+        <text x="404" y="110" text-anchor="middle" font-size="10" fill="#475569">Asst. Manager</text>
+        <line x1="472" y1="79" x2="496" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr2)"/>
+
+        <rect x="500" y="22" width="136" height="114" rx="14" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+        <text x="568" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#B91C1C">T + 8m</text>
+        <text x="568" y="70" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">Tier 3 · MOD</text>
+        <text x="568" y="92" text-anchor="middle" font-size="10" fill="#475569">Duty Manager /</text>
+        <text x="568" y="110" text-anchor="middle" font-size="10" fill="#475569">Night Manager</text>
+        <line x1="636" y1="79" x2="660" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr2)"/>
+
+        <rect x="664" y="22" width="136" height="114" rx="14" fill="#FCE7F3" stroke="#BE185D" stroke-width="1.5"/>
+        <text x="732" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#9D174D">T + 10m</text>
+        <text x="732" y="70" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">Tier 4 · Fallback</text>
+        <text x="732" y="92" text-anchor="middle" font-size="10" fill="#475569">Front Desk &amp; On-Shift</text>
+        <text x="732" y="110" text-anchor="middle" font-size="10" fill="#475569">Hotel-Wide Broadcast</text>
+        <line x1="800" y1="79" x2="824" y2="79" stroke="#94A3B8" stroke-width="2" marker-end="url(#earr2)"/>
+
+        <rect x="828" y="22" width="124" height="114" rx="14" fill="#0F3A4F"/>
+        <text x="890" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#F2C999">T + 15m</text>
+        <text x="890" y="70" text-anchor="middle" font-size="11.5" font-weight="800" fill="#FFFFFF">Tier 5 · Exec</text>
+        <text x="890" y="92" text-anchor="middle" font-size="10" fill="#E2E8F0">GM / Hotel Mgr</text>
+        <text x="890" y="110" text-anchor="middle" font-size="10" fill="#E2E8F0">Final Intervention</text>
+
+        <rect x="8" y="152" width="944" height="40" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+        <text x="480" y="176" text-anchor="middle" font-size="11" font-weight="700" fill="#0F3A4F">⏰ Scheduled bookings start their SLA clock at appointment time &nbsp;|&nbsp; 📋 Daily 07:00 &amp; 19:00 shift-handover overdue digest to Supervisors/Managers/MOD</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 7. DAILY AUTO OPS TIMELINE -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title">
+        <span class="sec-num">7</span>
+        <span class="zh">7×24 自动化巡检与告警节奏</span>
+        <span class="en">24/7 Automated Monitoring &amp; Alert Cadence</span>
+      </div>
+      <span class="sec-note"><span class="zh">余额低 / 报错 / 离线自动推送告警</span><span class="en">Auto-alerts on low balance, errors, or downtime</span></span>
+    </div>
+    <div class="timeline">
+      <div class="tl-item"><div class="tl-time">02:17</div><div class="tl-name"><span class="zh">夜间深度复盘</span><span class="en">Nightly Audit</span></div><div class="tl-sub"><span class="zh">查24h日志与工单</span><span class="en">24h logs &amp; QA</span></div></div>
+      <div class="tl-item"><div class="tl-time">03:30</div><div class="tl-name"><span class="zh">全量异机备份</span><span class="en">Full DR Backup</span></div><div class="tl-sub"><span class="zh">数据库+媒体落备用机</span><span class="en">DB + media sync</span></div></div>
+      <div class="tl-item"><div class="tl-time">08:17</div><div class="tl-name"><span class="zh">固定运营晨报</span><span class="en">Morning Brief</span></div><div class="tl-sub"><span class="zh">汇总昨日运营与健康</span><span class="en">Daily ops summary</span></div></div>
+      <div class="tl-item"><div class="tl-time">10:17</div><div class="tl-name"><span class="zh">系统健康巡检</span><span class="en">Health Patrol</span></div><div class="tl-sub"><span class="zh">三端存活+AI+OPERA</span><span class="en">Uptime, AI &amp; PMS</span></div></div>
+      <div class="tl-item"><div class="tl-time">18:30</div><div class="tl-name"><span class="zh">Google 五星邀评</span><span class="en">Google Invite</span></div><div class="tl-sub"><span class="zh">仅推次日退房高分客</span><span class="en">5-star pre-checkout</span></div></div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <span class="zh">Sailing Labs · 度假酒店 AI 管家全栈方案蓝图 · 公开展示版（已脱敏，不含任何客户私有数据）</span>
+    <span class="en">Sailing Labs · Resort AI Concierge Architecture Blueprint · Public Showcase (Sanitized, Zero Client Data)</span>
+  </div>
+</div>
+</body>
+</html>
